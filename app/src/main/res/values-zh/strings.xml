@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">TVBox</string>
+    <string name="app_name">影视藏2026</string>
     <string name="app_home">首页</string>
     <string name="app_source"></string>
 
@@ -73,6 +73,7 @@
     <string name="mn_theme">主题</string>
     <string name="mn_about">关于</string>
     <string name="mn_purify">广告过滤</string>
+    <string name="mn_buffer_threads">并发缓冲</string>
     <string name="mn_ijk_cache_play">IJK缓存</string>
     <string name="mn_reset">重置</string>
     <string name="mn_fastsearch">聚搜</string>
@@ -93,6 +94,7 @@
     <string name="dia_bkres">数据备份还原</string>
     <string name="dia_bkpkg">点击下方数据还原</string>
     <string name="dia_dns">请选择安全DNS</string>
+    <string name="dia_buffer_threads">请选择并发缓冲线程数</string>
     <string name="dia_locale">请选择应用语言</string>
     <string name="dia_theme">请选择主题</string>
     <string name="dia_confirm">确定全部删除 ?</string>

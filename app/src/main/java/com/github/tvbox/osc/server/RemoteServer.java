@@ -3,6 +3,7 @@ package com.github.tvbox.osc.server;
 import static com.github.tvbox.osc.util.RegexUtils.getPattern;
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.content.Intent;
 import android.net.wifi.WifiManager;
 import android.os.Environment;
 import android.util.Base64;
@@ -140,6 +141,19 @@ public class RemoteServer extends NanoHTTPD {
                         return process.doResponse(session, fileName, session.getParms(), null);
                     }
                 }
+                if (fileName.startsWith("/buffer/")) {
+                    return BufferProxy.handle(session);
+                }
+                if (fileName.equals("/config")) {
+                    return createJSONResponse(NanoHTTPD.Response.Status.OK, ConfigTransfer.exportCurrentJson());
+                }
+                if (fileName.equals("/config/export")) {
+                    String json = ConfigTransfer.exportCurrentJson();
+                    String dateStr = new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date());
+                    Response resp = createJSONResponse(NanoHTTPD.Response.Status.OK, json);
+                    resp.addHeader("Content-Disposition", "attachment; filename=\"yingshicang2026-config-" + dateStr + ".json\"");
+                    return resp;
+                }
                 if (fileName.equals("/media")) {
                     JSONObject jsonObject = new JSONObject();
                     try {
@@ -229,6 +243,35 @@ public class RemoteServer extends NanoHTTPD {
                 }
                 try {
                     Map < String, String > params = session.getParms();
+                    if (fileName.equals("/config/import")) {
+                        String body = files.get("postData");
+                        if (body == null) {
+                            body = params.get("data");
+                        }
+                        ConfigTransfer.ValidationResult res = ConfigTransfer.importJson(body);
+                        JsonObject respObj = new JsonObject();
+                        respObj.addProperty("ok", res.valid);
+                        if (!res.valid) {
+                            JsonArray errArr = new JsonArray();
+                            for (String err : res.errors) {
+                                errArr.add(err);
+                            }
+                            respObj.add("errors", errArr);
+                            return createJSONResponse(NanoHTTPD.Response.Status.BAD_REQUEST, respObj.toString());
+                        }
+                        App.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                Intent i = mContext.getPackageManager().getLaunchIntentForPackage(mContext.getPackageName());
+                                if (i != null) {
+                                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                                    mContext.startActivity(i);
+                                    System.exit(0);
+                                }
+                            }
+                        }, 1500);
+                        return createJSONResponse(NanoHTTPD.Response.Status.OK, respObj.toString());
+                    }
                     if (fileName.equals("/upload")) {
                         String path = params.get("path");
                         for (String k: files.keySet()) {

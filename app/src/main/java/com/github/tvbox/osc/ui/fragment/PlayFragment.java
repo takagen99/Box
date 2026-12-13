@@ -64,6 +64,7 @@ import com.github.tvbox.osc.player.danmu.Parser;
 import com.github.tvbox.osc.player.thirdparty.Kodi;
 import com.github.tvbox.osc.player.thirdparty.MXPlayer;
 import com.github.tvbox.osc.player.thirdparty.ReexPlayer;
+import com.github.tvbox.osc.server.BufferProxy;
 import com.github.tvbox.osc.server.ControlManager;
 import com.github.tvbox.osc.server.RemoteServer;
 import com.github.tvbox.osc.subtitle.model.Subtitle;
@@ -850,6 +851,8 @@ public class PlayFragment extends BaseLazyFragment {
                             PlayerHelper.updateCfg(mVideoView, mVodPlayerCfg, 2);
                         } else {
                             PlayerHelper.updateCfg(mVideoView, mVodPlayerCfg);
+                            int activePlayerType = mVodPlayerCfg.optInt("pl", Hawk.get(HawkConfig.PLAY_TYPE, 2));
+                            url = BufferProxy.wrap(url, headers, activePlayerType);
                         }
                         mVideoView.setProgressKey(progressKey);
                         if (headers != null) {
@@ -1174,6 +1177,7 @@ public class PlayFragment extends BaseLazyFragment {
         stopParse();
         Thunder.stop(true); // 停止磁力下载
         Jianpian.finish();//停止p2p下载
+        BufferProxy.release();
         App.getInstance().setDashData(null);
     }
     

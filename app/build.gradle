@@ -13,7 +13,7 @@ android {
     defaultConfig {
         applicationId 'com.github.tvbox.osc.tk'
         targetSdkVersion 28
-        versionCode 1
+        versionCode (System.getenv("GITHUB_RUN_NUMBER")?.isInteger() ? System.getenv("GITHUB_RUN_NUMBER").toInteger() : 1)
         versionName "1.0.".concat(buildTime())
         multiDexEnabled true
         //设置room的Schema的位置
@@ -28,10 +28,23 @@ android {
         exclude 'META-INF/DEPENDENCIES'
     }
 
+    signingConfigs {
+        release {
+            storeFile file('keystore/yingshicang2026.p12')
+            storeType 'pkcs12'
+            storePassword 'yingshicang2026'
+            keyAlias 'yingshicang2026'
+            keyPassword 'yingshicang2026'
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig signingConfigs.release
+        }
         release {
             minifyEnabled true
-
+            signingConfig signingConfigs.release
         }
     }
 
@@ -187,4 +200,6 @@ dependencies {
             exclude group: 'xpp3', module: 'xpp3'
         }
     }
+
+    testImplementation 'junit:junit:4.13.2'
 }

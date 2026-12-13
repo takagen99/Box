@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">TVBox</string>
+    <string name="app_name">影视藏2026</string>
     <string name="app_home">Home</string>
     <string name="app_source"></string>
 
@@ -73,6 +73,7 @@
     <string name="mn_theme">Theme</string>
     <string name="mn_about">About</string>
     <string name="mn_purify">Skip Ad</string>
+    <string name="mn_buffer_threads">Buffer Threads</string>
     <string name="mn_ijk_cache_play">IJK Cache</string>
     <string name="mn_reset">resetApp</string>
     <string name="mn_fastsearch">FastSearch</string>
@@ -93,6 +94,7 @@
     <string name="dia_bkres">Backup / Restore</string>
     <string name="dia_bkpkg">Select Backup Package</string>
     <string name="dia_dns">Select DNS</string>
+    <string name="dia_buffer_threads">Select Buffer Threads</string>
     <string name="dia_locale">Select Language</string>
     <string name="dia_theme">Select Theme</string>
     <string name="dia_confirm">Confirm to Clear All ?</string>

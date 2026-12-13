@@ -115,6 +115,27 @@
 							</div>
 						</div>
 					</div>
+					<div class="weui-form" style="padding-top: 30px; min-height: 0;">
+						<div class="weui-form__text-area">
+							<h2 class="weui-form__title">配置备份与恢复</h2>
+						</div>
+						<input type="file" id="config_importer" accept=".json,application/json" style="display:none;" onchange="handleConfigFile(this)" />
+						<div class="weui-form__control-area" style="text-align: center; margin-bottom: 10px !important;">
+							<div class="button-sp-area" style="margin-top: 10px;">
+								<a href="javascript:void(0)" role="button"
+									class="weui-btn weui-btn_mini weui-btn_default weui-wa-hotarea"
+									onclick="loadConfig()">刷新当前配置</a>&nbsp;
+								<a href="javascript:void(0)" role="button"
+									class="weui-btn weui-btn_mini weui-btn_primary weui-wa-hotarea"
+									onclick="exportConfig()">导出配置</a>&nbsp;
+								<a href="javascript:void(0)" role="button"
+									class="weui-btn weui-btn_mini weui-btn_warn weui-wa-hotarea"
+									onclick="$('#config_importer').click()">导入配置</a>
+							</div>
+						</div>
+						<div class="weui-cells" id="config_preview" style="font-size: 13px; word-break: break-all;">
+						</div>
+					</div>
 					<div class="weui-form" style="padding-top: 50px; min-height: 0;">
 						<div class="weui-form__text-area">
 							<h2 class="weui-form__title">本地文件</h2>

@@ -77,6 +77,7 @@ public class ModelSettingFragment extends BaseLazyFragment {
     private TextView tvScale;
     private TextView tvPlay;
     private TextView tvVideoPurifyText;
+    private TextView tvBufferThreads;
 
     // System Section
     private TextView tvLocale;
@@ -126,6 +127,8 @@ public class ModelSettingFragment extends BaseLazyFragment {
         tvPlay.setText(PlayerHelper.getPlayerName(Hawk.get(HawkConfig.PLAY_TYPE, 0)));
         tvVideoPurifyText = findViewById(R.id.tvVideoPurifyText);
         tvVideoPurifyText.setText(Hawk.get(HawkConfig.VIDEO_PURIFY, true) ? "开启" : "关闭");
+        tvBufferThreads = findViewById(R.id.tvBufferThreads);
+        tvBufferThreads.setText(getBufferThreadsLabel(Hawk.get(HawkConfig.PLAY_BUFFER_THREADS, 4)));
         // System Section
         tvLocale = findViewById(R.id.tvLocale);
         tvLocale.setText(getLocaleView(Hawk.get(HawkConfig.HOME_LOCALE, 0)));
@@ -138,7 +141,9 @@ public class ModelSettingFragment extends BaseLazyFragment {
         tvSearchView = findViewById(R.id.tvSearchView);
         tvSearchView.setText(getSearchView(Hawk.get(HawkConfig.SEARCH_VIEW, 0)));
         tvDns = findViewById(R.id.tvDns);
-        tvDns.setText(OkGoHelper.dnsHttpsList.get(Hawk.get(HawkConfig.DOH_URL, 0)));
+        int dohIdx = Hawk.get(HawkConfig.DOH_URL, 0);
+        if (dohIdx < 0 || dohIdx >= OkGoHelper.dnsHttpsList.size()) dohIdx = 0;
+        tvDns.setText(OkGoHelper.dnsHttpsList.get(dohIdx));
         tvHomeDefaultShow = findViewById(R.id.tvHomeDefaultShow);
         tvHomeDefaultShow.setText(Hawk.get(HawkConfig.HOME_DEFAULT_SHOW, false) ? "开启" : "关闭");
 
@@ -502,6 +507,45 @@ public class ModelSettingFragment extends BaseLazyFragment {
             tvVideoPurifyText.setText(Hawk.get(HawkConfig.VIDEO_PURIFY, true) ? "开启" : "关闭");
         });
 
+        // Select Buffer Threads -------------------------------------
+        findViewById(R.id.llBufferThreads).setOnClickListener(v -> {
+            FastClickCheckUtil.check(v);
+            ArrayList<Integer> options = new ArrayList<>();
+            options.add(0);
+            options.add(2);
+            options.add(4);
+            options.add(6);
+            options.add(8);
+            int curVal = Hawk.get(HawkConfig.PLAY_BUFFER_THREADS, 4);
+            int defaultPos = options.indexOf(curVal);
+            if (defaultPos < 0) defaultPos = 2;
+            SelectDialog<Integer> dialog = new SelectDialog<>(mActivity);
+            dialog.setTip(getString(R.string.dia_buffer_threads));
+            dialog.setAdapter(null, new SelectDialogAdapter.SelectDialogInterface<Integer>() {
+                @Override
+                public void click(Integer value, int pos) {
+                    Hawk.put(HawkConfig.PLAY_BUFFER_THREADS, value);
+                    tvBufferThreads.setText(getBufferThreadsLabel(value));
+                }
+
+                @Override
+                public String getDisplay(Integer val) {
+                    return getBufferThreadsLabel(val);
+                }
+            }, new DiffUtil.ItemCallback<Integer>() {
+                @Override
+                public boolean areItemsTheSame(@NonNull @NotNull Integer oldItem, @NonNull @NotNull Integer newItem) {
+                    return oldItem.intValue() == newItem.intValue();
+                }
+
+                @Override
+                public boolean areContentsTheSame(@NonNull @NotNull Integer oldItem, @NonNull @NotNull Integer newItem) {
+                    return oldItem.intValue() == newItem.intValue();
+                }
+            }, options, defaultPos);
+            dialog.show();
+        });
+
         // 3. SYSTEM Configuration -------------------------------------------------------------- //
         // Select Webview ---------------------------------------------
         findViewById(R.id.llParseWebVew).setOnClickListener(new View.OnClickListener() {
@@ -566,6 +610,7 @@ public class ModelSettingFragment extends BaseLazyFragment {
             public void onClick(View v) {
                 FastClickCheckUtil.check(v);
                 int dohUrl = Hawk.get(HawkConfig.DOH_URL, 0);
+                if (dohUrl < 0 || dohUrl >= OkGoHelper.dnsHttpsList.size()) dohUrl = 0;
 
                 SelectDialog<String> dialog = new SelectDialog<>(mActivity);
                 dialog.setTip(getString(R.string.dia_dns));
@@ -834,6 +879,13 @@ public class ModelSettingFragment extends BaseLazyFragment {
         } else {
             return "豆瓣热播";
         }
+    }
+
+    String getBufferThreadsLabel(int threads) {
+        if (threads <= 0) {
+            return "关闭";
+        }
+        return threads + " 线程";
     }
 
     String getSearchView(int type) {

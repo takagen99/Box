@@ -97,19 +97,15 @@ public class OkGoHelper {
                 return "https://doh.pub/dns-query";
             }
             case 2: {
-                return "https://dns.alidns.com/dns-query";
+                return "https://1.1.1.1/dns-query";
             }
             case 3: {
-                return "https://doh.360.cn/dns-query";
+                return "https://8.8.8.8/dns-query";
             }
             case 4: {
-                // return "https://1.1.1.1/dns-query";   // takagen99 - removed Cloudflare
-                return "https://dns.google/dns-query";
-            }
-            case 5: {
                 return "https://dns.adguard.com/dns-query";
             }
-            case 6: {
+            case 5: {
                 return "https://dns.quad9.net/dns-query";
             }
         }
@@ -117,11 +113,11 @@ public class OkGoHelper {
     }
 
     static void initDnsOverHttps() {
+        dnsHttpsList.clear();
         dnsHttpsList.add("关闭");
         dnsHttpsList.add("腾讯");
-        dnsHttpsList.add("阿里");
-        dnsHttpsList.add("360");
-        dnsHttpsList.add("Google");
+        dnsHttpsList.add("Cloudflare 1.1.1.1");
+        dnsHttpsList.add("Google 8.8.8.8");
         dnsHttpsList.add("AdGuard");
         dnsHttpsList.add("Quad9");
         OkHttpClient.Builder builder = new OkHttpClient.Builder();

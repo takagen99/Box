@@ -1,31 +1,137 @@
-name: Test Build
+name: Manual Build
 
 on:
-#  push:
-#    branches:
-#      - main
-#  pull_request:
   workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch, tag, or commit to build (blank = selected branch)'
+        required: false
+        default: ''
+        type: string
+      abi:
+        description: 'Target ABI'
+        required: true
+        default: 'armeabi'
+        type: choice
+        options:
+          - armeabi
+          - arm64
+          - all
+      mode:
+        description: 'App mode'
+        required: true
+        default: 'normal'
+        type: choice
+        options:
+          - normal
+          - python
+      build_type:
+        description: 'Build type'
+        required: true
+        default: 'release'
+        type: choice
+        options:
+          - release
+          - debug
+
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - name: Checkout target ref
+        uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.ref || github.ref }}
           fetch-depth: 0
-      - name: Build With Gradle
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare build metadata
+        id: meta
+        shell: bash
+        run: |
+          RAW_REF="${{ inputs.ref || github.ref_name }}"
+          SAFE_REF=$(echo "$RAW_REF" | sed 's/[^a-zA-Z0-9._-]/-/g')
+          DEFAULT_BRANCH="${{ github.event.repository.default_branch }}"
+          IS_PRERELEASE="false"
+          if [ "$RAW_REF" != "$DEFAULT_BRANCH" ]; then
+            IS_PRERELEASE="true"
+          fi
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          echo "raw_ref=$RAW_REF" >> "$GITHUB_OUTPUT"
+          echo "safe_ref=$SAFE_REF" >> "$GITHUB_OUTPUT"
+          echo "is_prerelease=$IS_PRERELEASE" >> "$GITHUB_OUTPUT"
+          echo "short_sha=$SHORT_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Run unit tests
+        shell: bash
         run: |
           chmod +x gradlew
-          ./gradlew assemblerelease --build-cache --parallel --daemon --warning-mode all
-      - name: Prepare App
+          if [ "${{ inputs.mode }}" = "python" ]; then
+            TEST_TASK="testArmeabiGenericPythonDebugUnitTest"
+          else
+            TEST_TASK="testArmeabiGenericNormalDebugUnitTest"
+          fi
+          ./gradlew "$TEST_TASK" --stacktrace
+
+      - name: Build APK
+        shell: bash
         run: |
-          mkdir -p ${{ github.workspace }}/apk/
-          for file in `find ~ -name "*.apk" -print`; do
-            mv "$file" ${{ github.workspace }}/apk/
-          done
-      - name: Upload App To Artifact
-        uses: actions/upload-artifact@v3
+          MODE_CAP="Normal"
+          if [ "${{ inputs.mode }}" = "python" ]; then
+            MODE_CAP="Python"
+          fi
+          TYPE_CAP="Release"
+          if [ "${{ inputs.build_type }}" = "debug" ]; then
+            TYPE_CAP="Debug"
+          fi
+
+          TASKS=()
+          if [ "${{ inputs.abi }}" = "all" ]; then
+            TASKS+=("assembleArmeabiGeneric${MODE_CAP}${TYPE_CAP}")
+            TASKS+=("assembleArm64Generic${MODE_CAP}${TYPE_CAP}")
+          elif [ "${{ inputs.abi }}" = "arm64" ]; then
+            TASKS+=("assembleArm64Generic${MODE_CAP}${TYPE_CAP}")
+          else
+            TASKS+=("assembleArmeabiGeneric${MODE_CAP}${TYPE_CAP}")
+          fi
+
+          echo "Running Gradle tasks: ${TASKS[*]}"
+          ./gradlew "${TASKS[@]}" --build-cache --parallel --stacktrace
+
+      - name: Collect APKs
+        shell: bash
+        run: |
+          mkdir -p "${{ github.workspace }}/dist"
+          find "${{ github.workspace }}/app/build/outputs/apk" -type f -name "*.apk" -exec cp {} "${{ github.workspace }}/dist/" \;
+          ls -lh "${{ github.workspace }}/dist/"
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: com.github.tvbox.osc
-          path: ${{ github.workspace }}/apk/*
+          name: yingshicang2026-${{ steps.meta.outputs.safe_ref }}-${{ inputs.abi }}-${{ inputs.mode }}-${{ inputs.build_type }}
+          path: ${{ github.workspace }}/dist/*.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: yingshicang2026-${{ steps.meta.outputs.safe_ref }}-${{ github.run_number }}
+          name: 影视藏2026 ${{ steps.meta.outputs.raw_ref }} #${{ github.run_number }}
+          prerelease: ${{ steps.meta.outputs.is_prerelease }}
+          files: ${{ github.workspace }}/dist/*.apk
+          body: |
+            - **Ref**: `${{ steps.meta.outputs.raw_ref }}` (`${{ steps.meta.outputs.short_sha }}`)
+            - **ABI**: `${{ inputs.abi }}`
+            - **Mode**: `${{ inputs.mode }}`
+            - **Build Type**: `${{ inputs.build_type }}`
+            - **Version Code**: `${{ github.run_number }}`

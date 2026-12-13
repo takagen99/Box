@@ -265,8 +265,11 @@ function showPanel(id) {
     $(tab).attr('aria-selected', 'true').addClass('weui-bar__item_on');
     $(tab).siblings('.weui-bar__item_on').removeClass('weui-bar__item_on').attr('aria-selected', 'false');
     var panelId = '#' + $(tab).attr('aria-controls');
-    if (id === 3 && current_remote.length === 0) {
-        listFile('')
+    if (id === 3) {
+        if (current_remote.length === 0) {
+            listFile('');
+        }
+        loadConfig();
     }
     $(panelId).css('display', 'block');
     $(panelId).siblings('.weui-tab__panel').css('display', 'none');
@@ -287,3 +290,82 @@ else if (url.indexOf('all.html') > 0)
     showPanel(3);
 else
     showPanel(1);
+
+function escapeHtml(str) {
+    return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+function renderConfigRow(label, value) {
+    return '<div class="weui-cell"><div class="weui-cell__bd"><p style="color:#666;">'
+        + escapeHtml(label) + '</p><div style="color:#111;margin-top:4px;">'
+        + escapeHtml(value) + '</div></div></div>';
+}
+
+function loadConfig() {
+    $.get('/config', function (res) {
+        var cfg = (typeof res === 'string') ? JSON.parse(res) : res;
+        var src = cfg.sources || {};
+        var set = cfg.settings || {};
+        var dnsNames = ['关闭', '腾讯', 'Cloudflare 1.1.1.1', 'Google 8.8.8.8', 'AdGuard', 'Quad9'];
+        var playerNames = { 0: '系统', 1: 'IJK', 2: 'Exo', 3: '阿里', 10: 'MX', 11: 'Reex', 12: 'Kodi' };
+        var html = '';
+        html += renderConfigRow('点播接口 (api_url)', src.api_url || '（未设置）');
+        html += renderConfigRow('直播源 (live_url)', src.live_url || '（未设置）');
+        html += renderConfigRow('EPG 地址 (epg_url)', src.epg_url || '（未设置）');
+        html += renderConfigRow('代理服务 (proxy_server)', src.proxy_server || '（未设置）');
+        html += renderConfigRow('首页源 (home_api)', src.home_api || '（未设置）');
+        html += renderConfigRow('历史接口数', '点播 ' + ((src.api_history || []).length)
+            + ' / 直播 ' + ((src.live_history || []).length)
+            + ' / EPG ' + ((src.epg_history || []).length));
+        html += renderConfigRow('默认播放器 / 渲染', (playerNames[set.play_type] || set.play_type)
+            + ' / ' + (set.play_render === 1 ? 'SurfaceView' : 'TextureView'));
+        html += renderConfigRow('安全 DNS (DoH)', dnsNames[set.doh_url] || String(set.doh_url));
+        html += renderConfigRow('并发缓冲线程', (set.play_buffer_threads > 0 ? set.play_buffer_threads + ' 线程' : '关闭'));
+        html += renderConfigRow('广告过滤', set.video_purify ? '开启' : '关闭');
+        $('#config_preview').html(html);
+    }).fail(function () {
+        $('#config_preview').html(renderConfigRow('状态', '读取当前配置失败'));
+    });
+}
+
+function exportConfig() {
+    window.location.href = '/config/export';
+}
+
+function handleConfigFile(input) {
+    if (!input.files || input.files.length === 0) return;
+    var file = input.files[0];
+    input.value = '';
+    if (!confirm('确认导入 "' + file.name + '"？导入成功后电视端将自动重启以加载新配置。')) {
+        return;
+    }
+    var reader = new FileReader();
+    reader.onload = function (e) {
+        $('#loadingToast').show();
+        $.ajax({
+            url: '/config/import',
+            type: 'POST',
+            data: e.target.result,
+            contentType: 'application/json; charset=utf-8',
+            success: function () {
+                $('#loadingToast').hide();
+                warnToast('导入成功，电视端即将自动重启');
+            },
+            error: function (xhr) {
+                $('#loadingToast').hide();
+                var msg = '导入失败';
+                try {
+                    var errObj = JSON.parse(xhr.responseText);
+                    if (errObj.errors && errObj.errors.length > 0) {
+                        msg = '导入失败：' + errObj.errors.join('；');
+                    }
+                } catch (ignore) {}
+                warnToast(msg);
+            }
+        });
+    };
+    reader.readAsText(file, 'UTF-8');
+}
